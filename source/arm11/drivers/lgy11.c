@@ -142,6 +142,11 @@ Result LGY_backupGbaSave(void)
 {
 	return PXI_sendCmd(IPC_CMD9_BACKUP_GBA_SAVE, NULL, 0);
 }
+Result LGY_setGbaIrqHandlerAddress(const u32 gbaAddr)
+{
+	const u32 cmdBuf[1] = {gbaAddr};
+	return PXI_sendCmd(IPC_CMD9_SET_GBA_IRQ_HANDLER, cmdBuf, 1);
+}
 
 void LGY11_switchMode(void)
 {

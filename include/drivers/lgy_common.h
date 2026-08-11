@@ -92,6 +92,8 @@ Result LGY_prepareGbaMode(bool directBoot, const u32 saveType, const char *const
 Result LGY_setGbaRtc(const GbaRtc rtc);
 Result LGY_getGbaRtc(GbaRtc *const out);
 Result LGY_backupGbaSave(void);
+// Stage-5 V5.1: select the runtime GBA address used by vector slot 0x14.
+Result LGY_setGbaIrqHandlerAddress(u32 gbaAddr);
 
 #ifdef __cplusplus
 } // extern "C"

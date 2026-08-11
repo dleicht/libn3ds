@@ -34,19 +34,50 @@
 static u32 g_saveSize = 0;
 static u32 g_saveHash[8] = {0};
 static char g_savePath[512] = {0};
+// Stage-5 V5.1 runtime target for ARM7 vector slot 0x14.
+// 0x00000128 keeps normal BIOS IRQ behavior if no handler can be placed.
+static u32 g_stage5IrqHandlerAddr = 0x00000128u;
 
 
 
 static void setupBiosOverlay(bool directBoot)
 {
-	copy32((u32*)getLgy9Regs()->a7_vector, (u32*)_gba_vector_overlay, (u32)_gba_vector_overlay_size);
-	//static const u32 biosVectors[8] = {0xEA000018, 0xEA000004, 0xEA00004C, 0xEA000002,
-	//                                   0xEA000001, 0xEA000000, 0xEA000042, 0xE59FD1A0};
-	//copy32(getLgy9Regs()->a7_vector, biosVectors, 32);
+	/*
+	 * Persistent ARM7 vector-overlay research PoC.
+	 *
+	 * Normal open_agb_firm installs a small bootstrap in ARM7_CODE and later
+	 * disables that overlay from _gba_boot before handing execution to the
+	 * normal GBA boot path.
+	 *
+	 * This experiment instead leaves ARM7_CODE active and fills all eight
+	 * vector words with the original GBA BIOS vector table. Therefore the
+	 * overlay should be logically transparent: Reset, SWI, IRQ, etc. still
+	 * branch to the same BIOS handlers as on an unmodified GBA.
+	 *
+	 * IRQ now takes an explicit pre-BIOS indirection through vector slot 0x14.
+	 * Slot 0x14 points to the runtime-selected Stage-5 V5.1 handler in the
+	 * GBA ROM window. Normal IRQs chain to the BIOS; L+Select enters
+	 * real GBA STOP and R+Select is configured as the wake source.
+	 */
+	(void)directBoot;
 
-	copy32((u32*)LGY9_ARM7_STUB_LOC9, (u32*)_gba_boot, (u32)_gba_boot_size);
-	if(!directBoot) *_gba_boot_swi_a9_addr = 0x26; // Patch swi 0x01 (RegisterRamReset) to swi 0x26 (HardReset).
-	flushDCacheRange((void*)LGY9_ARM7_STUB_LOC9, (u32)_gba_boot_size);
+	const u32 biosVectors[8] =
+	{
+		0xEA000018u, // 0x00 Reset.
+		0xEA000004u, // 0x04 Undefined instruction.
+		0xEA00004Cu, // 0x08 SWI/SVC.
+		0xEA000002u, // 0x0C Prefetch abort.
+		0xEA000001u, // 0x10 Data abort.
+		g_stage5IrqHandlerAddr, // 0x14 Runtime Stage-5 V5.1 handler target.
+		0xE51FF00Cu, // 0x18 IRQ: ldr pc, [pc, #-0x0C] -> word at 0x14.
+		0xE59FD1A0u  // 0x1C FIQ.
+	};
+
+	copy32((u32*)getLgy9Regs()->a7_vector, biosVectors, 32);
+
+	// V5.1 fail-safe: never retain a ROM-specific address for a later launch.
+	g_stage5IrqHandlerAddr = 0x00000128u;
+
 }
 
 static u32 setupSaveType(const u32 saveType)
@@ -103,6 +134,22 @@ Result LGY_prepareGbaMode(bool directBoot, const u32 saveType, const char *const
 	}
 
 	return res;
+}
+
+Result LGY_setGbaIrqHandlerAddress(const u32 gbaAddr)
+{
+	// 0x00000128 means transparent fallback to the original BIOS IRQ path.
+	if(gbaAddr != 0x00000128u)
+	{
+		if(gbaAddr < 0x08000000u || gbaAddr >= 0x0A000000u || (gbaAddr & 3u) != 0)
+		{
+			g_stage5IrqHandlerAddr = 0x00000128u;
+			return RES_INVALID_ARG;
+		}
+	}
+
+	g_stage5IrqHandlerAddr = gbaAddr;
+	return RES_OK;
 }
 
 Result LGY_setGbaRtc(const GbaRtc rtc)
