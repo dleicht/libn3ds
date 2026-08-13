@@ -34,30 +34,24 @@
 static u32 g_saveSize = 0;
 static u32 g_saveHash[8] = {0};
 static char g_savePath[512] = {0};
-// Stage-5 V5.1 runtime target for ARM7 vector slot 0x14.
+// Runtime target for the GBA Sleep IRQ handler in ARM7 vector slot 0x14.
 // 0x00000128 keeps normal BIOS IRQ behavior if no handler can be placed.
-static u32 g_stage5IrqHandlerAddr = 0x00000128u;
+static u32 g_gbaSleepIrqHandlerAddr = 0x00000128u;
 
 
 
 static void setupBiosOverlay(bool directBoot)
 {
 	/*
-	 * Persistent ARM7 vector-overlay research PoC.
+	 * Persistent ARM7 BIOS vector overlay for universal GBA Sleep/Wake.
 	 *
-	 * Normal open_agb_firm installs a small bootstrap in ARM7_CODE and later
-	 * disables that overlay from _gba_boot before handing execution to the
-	 * normal GBA boot path.
+	 * Keep the vector overlay active while preserving the original BIOS vector
+	 * targets. IRQ vector 0x18 loads its runtime target from vector slot 0x14,
+	 * allowing open_agb_firm to install a per-ROM GBA Sleep IRQ handler without
+	 * modifying a game's own IRQ setup.
 	 *
-	 * This experiment instead leaves ARM7_CODE active and fills all eight
-	 * vector words with the original GBA BIOS vector table. Therefore the
-	 * overlay should be logically transparent: Reset, SWI, IRQ, etc. still
-	 * branch to the same BIOS handlers as on an unmodified GBA.
-	 *
-	 * IRQ now takes an explicit pre-BIOS indirection through vector slot 0x14.
-	 * Slot 0x14 points to the runtime-selected Stage-5 V5.1 handler in the
-	 * GBA ROM window. Normal IRQs chain to the BIOS; L+Select enters
-	 * real GBA STOP and R+Select is configured as the wake source.
+	 * Normal IRQs chain to BIOS 0x128. L+Select enters real GBA STOP and
+	 * R+Select is configured as the wake source.
 	 */
 	(void)directBoot;
 
@@ -68,15 +62,15 @@ static void setupBiosOverlay(bool directBoot)
 		0xEA00004Cu, // 0x08 SWI/SVC.
 		0xEA000002u, // 0x0C Prefetch abort.
 		0xEA000001u, // 0x10 Data abort.
-		g_stage5IrqHandlerAddr, // 0x14 Runtime Stage-5 V5.1 handler target.
-		0xE51FF00Cu, // 0x18 IRQ: ldr pc, [pc, #-0x0C] -> word at 0x14.
+		g_gbaSleepIrqHandlerAddr, // 0x14 Runtime GBA Sleep IRQ handler target.
+		0xE51FF00Cu, // 0x18 IRQ: load handler address from vector slot 0x14.
 		0xE59FD1A0u  // 0x1C FIQ.
 	};
 
 	copy32((u32*)getLgy9Regs()->a7_vector, biosVectors, 32);
 
-	// V5.1 fail-safe: never retain a ROM-specific address for a later launch.
-	g_stage5IrqHandlerAddr = 0x00000128u;
+	// Fail-safe: never retain a ROM-specific handler address for a later launch.
+	g_gbaSleepIrqHandlerAddr = 0x00000128u;
 
 }
 
@@ -143,12 +137,12 @@ Result LGY_setGbaIrqHandlerAddress(const u32 gbaAddr)
 	{
 		if(gbaAddr < 0x08000000u || gbaAddr >= 0x0A000000u || (gbaAddr & 3u) != 0)
 		{
-			g_stage5IrqHandlerAddr = 0x00000128u;
+			g_gbaSleepIrqHandlerAddr = 0x00000128u;
 			return RES_INVALID_ARG;
 		}
 	}
 
-	g_stage5IrqHandlerAddr = gbaAddr;
+	g_gbaSleepIrqHandlerAddr = gbaAddr;
 	return RES_OK;
 }
 
