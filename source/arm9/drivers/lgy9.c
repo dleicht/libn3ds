@@ -130,19 +130,30 @@ Result LGY_prepareGbaMode(bool directBoot, const u32 saveType, const char *const
 	return res;
 }
 
+static bool isValidGbaIrqHandlerAddress(const u32 gbaAddr)
+{
+	return gbaAddr == 0x00000128u ||
+	       (gbaAddr >= 0x08000000u && gbaAddr < 0x0A000000u &&
+	        (gbaAddr & 3u) == 0u);
+}
+
 Result LGY_setGbaIrqHandlerAddress(const u32 gbaAddr)
 {
-	// 0x00000128 means transparent fallback to the original BIOS IRQ path.
-	if(gbaAddr != 0x00000128u)
+	if(!isValidGbaIrqHandlerAddress(gbaAddr))
 	{
-		if(gbaAddr < 0x08000000u || gbaAddr >= 0x0A000000u || (gbaAddr & 3u) != 0)
-		{
-			g_gbaSleepIrqHandlerAddr = 0x00000128u;
-			return RES_INVALID_ARG;
-		}
+		g_gbaSleepIrqHandlerAddr = 0x00000128u;
+		return RES_INVALID_ARG;
 	}
 
 	g_gbaSleepIrqHandlerAddr = gbaAddr;
+	return RES_OK;
+}
+
+Result LGY_setGbaIrqVectorAddress(const u32 gbaAddr)
+{
+	if(!isValidGbaIrqHandlerAddress(gbaAddr)) return RES_INVALID_ARG;
+
+	getLgy9Regs()->a7_vector[5] = gbaAddr;
 	return RES_OK;
 }
 

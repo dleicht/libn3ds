@@ -134,6 +134,9 @@ u32 IPC_handleCmd(u8 cmdId, u32 sendBufs, u32 recvBufs, const u32 *const buf)
 		case IPC_CMD_ID_MASK(IPC_CMD9_ARM9_SLEEP_DIAG_STOP):
 			OAF_arm9SleepDiagStop((Arm9SleepDiagReport*)buf[0]);
 			break;
+		case IPC_CMD_ID_MASK(IPC_CMD9_SET_GBA_IRQ_VECTOR):
+			result = LGY_setGbaIrqVectorAddress(buf[0]);
+			break;
 #endif
 
 		// Miscellaneous API.

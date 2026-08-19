@@ -92,8 +92,10 @@ Result LGY_prepareGbaMode(bool directBoot, const u32 saveType, const char *const
 Result LGY_setGbaRtc(const GbaRtc rtc);
 Result LGY_getGbaRtc(GbaRtc *const out);
 Result LGY_backupGbaSave(void);
-// Select the runtime GBA address used by ARM7 vector slot 0x14.
+// Select the GBA address copied into ARM7 vector slot 0x14 during setup.
 Result LGY_setGbaIrqHandlerAddress(u32 gbaAddr);
+// Change ARM7 vector slot 0x14 while GBA mode is already running.
+Result LGY_setGbaIrqVectorAddress(u32 gbaAddr);
 
 #ifdef __cplusplus
 } // extern "C"

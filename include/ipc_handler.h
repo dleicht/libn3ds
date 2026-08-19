@@ -81,7 +81,10 @@ typedef enum
 
 	// Temporary low-power diagnostics. Appended to preserve all existing command IDs.
 	IPC_CMD9_ARM9_SLEEP_DIAG_START = MAKE_CMD9(0, 0, 0),
-	IPC_CMD9_ARM9_SLEEP_DIAG_STOP  = MAKE_CMD9(0, 1, 0)
+	IPC_CMD9_ARM9_SLEEP_DIAG_STOP  = MAKE_CMD9(0, 1, 0),
+
+	// Runtime GBA IRQ vector control. Appended to preserve existing command IDs.
+	IPC_CMD9_SET_GBA_IRQ_VECTOR = MAKE_CMD9(0, 0, 1)
 } IpcCmd9;
 
 enum {_CMD11_C_BASE = __COUNTER__ + 1}; // Start at 0.

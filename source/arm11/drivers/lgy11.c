@@ -148,6 +148,12 @@ Result LGY_setGbaIrqHandlerAddress(const u32 gbaAddr)
 	return PXI_sendCmd(IPC_CMD9_SET_GBA_IRQ_HANDLER, cmdBuf, 1);
 }
 
+Result LGY_setGbaIrqVectorAddress(const u32 gbaAddr)
+{
+	const u32 cmdBuf[1] = {gbaAddr};
+	return PXI_sendCmd(IPC_CMD9_SET_GBA_IRQ_VECTOR, cmdBuf, 1);
+}
+
 void LGY11_switchMode(void)
 {
 	getLgy11Regs()->mode = LGY_MODE_START;
