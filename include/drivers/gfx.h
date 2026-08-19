@@ -300,8 +300,6 @@ void GFX_sleep(void);
  */
 void GFX_sleepAwake(void);
 void GFX_sleepAwakeCold(void);
-typedef void (*GfxSleepResumeTraceFn)(u32 stage);
-void GFX_sleepAwakeColdDebug(GfxSleepResumeTraceFn trace);
 
 bool GFX_setupExceptionFrameBuffer(void);
 

@@ -101,10 +101,9 @@ BEGIN_ASM_FUNC _start no_section
 	bl mapDspRam
 
 	@
-	@ Phase 11 suspend semantics probe.  Core 0 checks the NOLOAD retention
-	@ cookie before BSS is cleared.  On a real dormant reset-entry resume the
-	@ probe records the event through polling I2C and intentionally stops.
-	@ Cold boot returns immediately because no valid armed cookie exists.
+	@ Check the retained suspend cookie before BSS is cleared. An unexpected
+	@ PDN reset-entry wake is recorded and parked; a normal cold boot returns
+	@ immediately because no armed cookie is present.
 	@
 	cmp r4, #0
 	bleq arm11SuspendProbeEarlyResume
