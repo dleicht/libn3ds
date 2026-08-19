@@ -77,7 +77,11 @@ typedef enum
 
 	// Miscellaneous API.
 	//IPC_CMD9_TEST            = MAKE_CMD9(0, 0, 0),
-	IPC_CMD9_PREPARE_POWER   = MAKE_CMD9(0, 0, 0)  // Also used for panic() and guruMeditation().
+	IPC_CMD9_PREPARE_POWER   = MAKE_CMD9(0, 0, 0), // Also used for panic() and guruMeditation().
+
+	// Temporary low-power diagnostics. Appended to preserve all existing command IDs.
+	IPC_CMD9_ARM9_SLEEP_DIAG_START = MAKE_CMD9(0, 0, 0),
+	IPC_CMD9_ARM9_SLEEP_DIAG_STOP  = MAKE_CMD9(0, 1, 0)
 } IpcCmd9;
 
 enum {_CMD11_C_BASE = __COUNTER__ + 1}; // Start at 0.
@@ -91,6 +95,37 @@ typedef enum
 #undef MAKE_CMD9
 #undef MAKE_CMD11
 
+
+typedef struct
+{
+	u32 irqIe;
+	u32 irqIf;
+	u16 timerVal[4];
+	u16 timerCnt[4];
+	u8 cfgXdmaReq;
+	u8 cfgCardPower;
+	u16 cfgCardCtl;
+	u16 cfgSdmmcCtl;
+	u8 cfgExtmemCnt9;
+	u8 _reserved[3];
+	u32 pxiCnt;
+	u32 ndmaGcnt;
+	u32 ndmaCnt[8];
+	u32 tmioStatus[2];
+	u32 tmioStatusMask[2];
+	u16 tmioClkCtrl[2];
+	u16 tmioPortSel[2];
+	u16 tmioSoftRst[2];
+	u16 tmioExtCdetMask[2];
+} Arm9PowerStateSnapshot;
+
+typedef struct
+{
+	u32 wakeups;
+	u32 irqCounts[32];
+	Arm9PowerStateSnapshot before;
+	Arm9PowerStateSnapshot after;
+} Arm9SleepDiagReport;
 
 typedef struct
 {

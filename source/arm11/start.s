@@ -100,6 +100,15 @@ BEGIN_ASM_FUNC _start no_section
 	@ Map DSP RAM so ARM11 can access it.
 	bl mapDspRam
 
+	@
+	@ Phase 11 suspend semantics probe.  Core 0 checks the NOLOAD retention
+	@ cookie before BSS is cleared.  On a real dormant reset-entry resume the
+	@ probe records the event through polling I2C and intentionally stops.
+	@ Cold boot returns immediately because no valid armed cookie exists.
+	@
+	cmp r4, #0
+	bleq arm11SuspendProbeEarlyResume
+
 	cmp r4, #0
 	bne _start_skip_bss_init_array
 

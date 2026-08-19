@@ -74,9 +74,22 @@ BEGIN_ASM_FUNC irqHandler
 		bics r1, r1, r3, lsr r2
 		bne irqHandler_find_first_lp
 	mov r1, r3, lsr r2
-	ldr r3, =g_irqIsrTable
 	rsb r0, r2, #31                  @ r0 = 31 - r2
 	str r1, [r12, #4]                @ REG_IRQ_IF
+
+	@ Temporary ARM9 sleep diagnostics: count the actual IRQ source while the
+	@ lid-sleep measurement is armed. This does not alter IRQ configuration.
+	ldr r2, =g_arm9SleepDiagActive
+	ldr r2, [r2]
+	cmp r2, #0
+	beq irqHandler_skip_diag_count
+	ldr r2, =g_arm9SleepDiagIrqCounts
+	ldr r3, [r2, r0, lsl #2]
+	add r3, r3, #1
+	str r3, [r2, r0, lsl #2]
+irqHandler_skip_diag_count:
+
+	ldr r3, =g_irqIsrTable
 	ldr r2, [r3, r0, lsl #2]
 	cmp r2, #0
 	beq irqHandler_skip_processing

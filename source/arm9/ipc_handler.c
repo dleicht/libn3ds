@@ -24,6 +24,10 @@
 #include "drivers/lgy_common.h"
 #include "debug.h"
 
+#ifdef LIBN3DS_LEGACY
+void OAF_arm9SleepDiagRequestStart(void);
+void OAF_arm9SleepDiagStop(Arm9SleepDiagReport *report);
+#endif
 
 
 u32 IPC_handleCmd(u8 cmdId, u32 sendBufs, u32 recvBufs, const u32 *const buf)
@@ -123,6 +127,12 @@ u32 IPC_handleCmd(u8 cmdId, u32 sendBufs, u32 recvBufs, const u32 *const buf)
 			break;
 		case IPC_CMD_ID_MASK(IPC_CMD9_SET_GBA_IRQ_HANDLER):
 			result = LGY_setGbaIrqHandlerAddress(buf[0]);
+			break;
+		case IPC_CMD_ID_MASK(IPC_CMD9_ARM9_SLEEP_DIAG_START):
+			OAF_arm9SleepDiagRequestStart();
+			break;
+		case IPC_CMD_ID_MASK(IPC_CMD9_ARM9_SLEEP_DIAG_STOP):
+			OAF_arm9SleepDiagStop((Arm9SleepDiagReport*)buf[0]);
 			break;
 #endif
 

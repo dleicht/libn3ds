@@ -269,6 +269,28 @@ void GX_textureCopy(const u32 *const src, const u32 inDim, u32 *const dst, const
 void GX_processCommandList(const u32 size, const u32 *const cmdList);
 
 /**
+ * @brief      Powers down only the LCD panels for sleep while leaving the
+ *             display controllers, VRAM and GPU clock running.
+ */
+void GFX_sleepLcd(void);
+
+/**
+ * @brief      Powers the LCD panels back on after GFX_sleepLcd().
+ */
+void GFX_sleepLcdAwake(void);
+
+/**
+ * @brief      Stops both display controllers safely while leaving VRAM and
+ *             the GPU clock enabled.
+ */
+void GFX_sleepPdc(void);
+
+/**
+ * @brief      Restarts both display controllers after GFX_sleepPdc().
+ */
+void GFX_sleepPdcAwake(void);
+
+/**
  * @brief      Power down and prepare graphics hardware for sleep mode.
  */
 void GFX_sleep(void);
@@ -277,6 +299,9 @@ void GFX_sleep(void);
  * @brief      Wake up/initialize graphics hardware after sleep mode.
  */
 void GFX_sleepAwake(void);
+void GFX_sleepAwakeCold(void);
+typedef void (*GfxSleepResumeTraceFn)(u32 stage);
+void GFX_sleepAwakeColdDebug(GfxSleepResumeTraceFn trace);
 
 bool GFX_setupExceptionFrameBuffer(void);
 

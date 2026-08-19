@@ -586,6 +586,40 @@ void GX_processCommandList(const u32 size, const u32 *const cmdList)
 	gx->p3d[GPUREG_CMDBUF_JUMP0] = 1;
 }
 
+void GFX_sleepLcd(void)
+{
+	const GfxState *const state = &g_gfxState;
+	LCD_deinit(state->mcuLcdState);
+}
+
+void GFX_sleepLcdAwake(void)
+{
+	const GfxState *const state = &g_gfxState;
+	LCD_init(state->mcuLcdState<<1, state->lcdLum);
+	GFX_setForceBlack(false, false);
+}
+
+void GFX_sleepPdc(void)
+{
+	stopDisplayControllersSafe();
+}
+
+void GFX_sleepPdcAwake(void)
+{
+	const GfxState *const state = &g_gfxState;
+	GxRegs *const gx = getGxRegs();
+
+	/* The PDC blocks are not reset while stopped, so their timing and
+	 * framebuffer configuration remain intact. Restore only swap state and
+	 * controller enable/IRQ bits, matching the lightweight wake path used by
+	 * GFX_sleepAwake().
+	 */
+	gx->pdc0.swap = state->swap;
+	gx->pdc1.swap = state->swap>>1;
+	gx->pdc0.cnt  = PDC_CNT_OUT_EN | GFX_PDC0_IRQS | PDC_CNT_EN;
+	gx->pdc1.cnt  = PDC_CNT_OUT_EN | GFX_PDC1_IRQS | PDC_CNT_EN;
+}
+
 void GFX_sleep(void)
 {
 	const GfxState *const state = &g_gfxState;
@@ -663,6 +697,45 @@ void GFX_sleepAwake(void)
 
 	// Enable frame buffer output.
 	GFX_setForceBlack(false, false);
+}
+
+void GFX_sleepAwakeColdDebug(GfxSleepResumeTraceFn trace)
+{
+	GfxState *const state = &g_gfxState;
+
+	if(trace != NULL) trace(0);
+
+	/* Rebuild graphics hardware from a known state. VRAM contents are lost. */
+	hardwareReset();
+	if(trace != NULL) trace(1);
+
+	GX_memoryFill((u32*)VRAM_BANK0, PSC_FILL_32_BITS, VRAM_BANK_SIZE, 0,
+	              (u32*)VRAM_BANK1, PSC_FILL_32_BITS, VRAM_BANK_SIZE, 0);
+	if(trace != NULL) trace(2);
+
+	/* Same first-transfer workaround used by GFX_init(). */
+	GX_textureCopy((u32*)VRAM_BASE, 0, (u32*)(VRAM_BASE + 16), 0, 16);
+	if(trace != NULL) trace(3);
+
+	displayControllerInit(state->mode);
+	if(trace != NULL) trace(4);
+	LCD_init(state->mcuLcdState<<1, state->lcdLum);
+	if(trace != NULL) trace(5);
+
+	GFX_waitForPSC0();
+	if(trace != NULL) trace(6);
+	GFX_waitForPSC1();
+	if(trace != NULL) trace(7);
+	GFX_waitForPPF();
+	if(trace != NULL) trace(8);
+
+	GFX_setForceBlack(false, false);
+	if(trace != NULL) trace(9);
+}
+
+void GFX_sleepAwakeCold(void)
+{
+	GFX_sleepAwakeColdDebug(NULL);
 }
 
 bool GFX_setupExceptionFrameBuffer(void)

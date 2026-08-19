@@ -33,6 +33,12 @@
 
 
 
+/*
+ * Explicit cross-core readiness handshake.  mn3==NULL alone is too early:
+ * core1Standby() clears mn3 before IPI1 has been registered again.
+ */
+static vu32 g_core1StandbyReady = 0u;
+
 // NAKED to prevent unnecessary register pushes to the stack.
 [[noreturn]] NAKED static void core1Standby(void)
 {
@@ -41,10 +47,16 @@
 		// Abuse SCU monitor counter register 3 for temporary pointer storage.
 		// This is a little cleaner than writing pointers to RAM reserved for heap.
 		Scu *const scu = getScuRegs();
+		g_core1StandbyReady = 0u;
 		scu->mn3 = (u32)NULL;
+		__dsb();
 
 		// Register IPI1 IRQ without a handler.
 		IRQ_registerIsr(IRQ_IPI1, 14, 0, (IrqIsr)NULL);
+
+		// Core 1 is now fully ready to accept the next __systemBootCore1() job.
+		g_core1StandbyReady = 1u;
+		__dsb();
 
 		// Wait for IPI1 IRQ and a valid entry pointer.
 		void (*entry)(void);
@@ -53,6 +65,10 @@
 			__wfi();
 			entry = (void (*)(void))scu->mn3;
 		} while(entry == NULL);
+
+		// The standby slot is no longer available while the job is running.
+		g_core1StandbyReady = 0u;
+		__dsb();
 
 		// Unregister IPI1 IRQ.
 		IRQ_unregisterIsr(IRQ_IPI1);
@@ -89,6 +105,13 @@ void WEAK __systemInit(void)
 		// TODO: When we enable core 2/3 support this needs to fixed.
 		core1Standby();
 	}
+}
+
+void __systemWaitCore1Standby(void)
+{
+	while(g_core1StandbyReady == 0u)
+		__asm__ volatile("nop");
+	__dsb();
 }
 
 void __systemBootCore1(void (*entry)(void))
